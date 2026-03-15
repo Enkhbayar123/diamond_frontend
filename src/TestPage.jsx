@@ -131,7 +131,7 @@ const finishTest = async () => {
   }
 
   try {
-    const response = await fetch('http://localhost:5000/api/test-results', {
+    const response = await fetch('https://diamond-api-w9bx.onrender.com/api/test-results', {
       method: 'POST',
       headers: { 
         'Content-Type': 'application/json',

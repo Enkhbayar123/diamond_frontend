@@ -28,13 +28,13 @@ const SupervisorDashboard = () => {
 
     const authHeaders = { 'Authorization': `Bearer ${token}` };
     
-    fetch(`http://localhost:5000/api/my-employees/${userId}`, { headers: authHeaders })
+    fetch(`https://diamond-api-w9bx.onrender.com/api/my-employees/${userId}`, { headers: authHeaders })
       .then(res => res.json())
       .then(async (empData) => {
         if (!Array.isArray(empData)) return; 
         setEmployees(empData);
         const resultsPromises = empData.map(emp => 
-          fetch(`http://localhost:5000/api/test-results/${emp._id}`, { headers: authHeaders })
+          fetch(`https://diamond-api-w9bx.onrender.com/api/test-results/${emp._id}`, { headers: authHeaders })
             .then(r => r.json())
             .then(data => ({ employee: emp, latestResult: (Array.isArray(data) && data.length > 0) ? data[0] : null }))
         );
@@ -56,7 +56,7 @@ const SupervisorDashboard = () => {
     if (!employeeResults) return;
     setIsGenerating(true);
     try {
-      const res = await fetch('http://localhost:5000/api/generate-advice', {
+      const res = await fetch('https://diamond-api-w9bx.onrender.com/api/generate-advice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
         body: JSON.stringify({ employeeName: selectedEmployee.name, detailsData: employeeResults.detailsData })
@@ -72,7 +72,7 @@ const SupervisorDashboard = () => {
     setIsGeneratingTeam(true);
     try {
       const payload = skillStats.map(s => ({ skill: s.name, averageScore: s.avg, bestEmployeeScore: s.bestScore, worstEmployeeScore: s.worstScore }));
-      const res = await fetch('http://localhost:5000/api/generate-team-advice', {
+      const res = await fetch('https://diamond-api-w9bx.onrender.com/api/generate-team-advice', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${localStorage.getItem('token')}` },
         body: JSON.stringify({ teamStats: payload })

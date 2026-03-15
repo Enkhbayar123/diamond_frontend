@@ -46,14 +46,14 @@ const AdminDashboard = () => {
   // --- API CALLS ---
   const fetchCompanies = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/companies', { headers: getAuthHeaders() });
+      const res = await fetch('https://diamond-api-w9bx.onrender.com/api/companies', { headers: getAuthHeaders() });
       if (res.ok) setCompanies(await res.json());
     } catch (err) { console.error('Failed to load companies'); }
   };
 
   const fetchSupervisors = async () => {
     try {
-      const res = await fetch('http://localhost:5000/api/supervisors-list', { headers: getAuthHeaders() });
+      const res = await fetch('https://diamond-api-w9bx.onrender.com/api/supervisors-list', { headers: getAuthHeaders() });
       if (res.ok) setSupervisorsList(await res.json());
     } catch (err) { console.error('Failed to load supervisors'); }
   };
@@ -61,7 +61,7 @@ const AdminDashboard = () => {
   const fetchUsers = async () => {
     if (users.length > 0 && showUsers) { setShowUsers(false); return; }
     try {
-      const res = await fetch('http://localhost:5000/api/users', { headers: getAuthHeaders() });
+      const res = await fetch('https://diamond-api-w9bx.onrender.com/api/users', { headers: getAuthHeaders() });
       if (res.ok) { setUsers(await res.json()); setShowUsers(true); }
     } catch (err) { alert('Сервертэй холбогдож чадсангүй'); }
   };
@@ -69,7 +69,7 @@ const AdminDashboard = () => {
   const fetchInquiries = async () => {
     if (inquiries.length > 0 && showMessages) { setShowMessages(false); return; }
     try {
-      const res = await fetch('http://localhost:5000/api/inquiries', { headers: getAuthHeaders() });
+      const res = await fetch('https://diamond-api-w9bx.onrender.com/api/inquiries', { headers: getAuthHeaders() });
       if (res.ok) { setInquiries(await res.json()); setShowMessages(true); }
     } catch (err) { alert('Сервертэй холбогдож чадсангүй'); }
   };
@@ -87,7 +87,7 @@ const AdminDashboard = () => {
     };
 
     try {
-      const response = await fetch('http://localhost:5000/api/companies', {
+      const response = await fetch('https://diamond-api-w9bx.onrender.com/api/companies', {
         method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(payload),
       });
       const data = await response.json();
@@ -107,7 +107,7 @@ const AdminDashboard = () => {
     e.preventDefault();
     setCreateMessage('');
     try {
-      const response = await fetch('http://localhost:5000/api/register', {
+      const response = await fetch('https://diamond-api-w9bx.onrender.com/api/register', {
         method: 'POST', headers: getAuthHeaders(), body: JSON.stringify(formData),
       });
       const data = await response.json();
@@ -126,7 +126,7 @@ const AdminDashboard = () => {
   const handleDeleteUser = async (id) => {
     if (!window.confirm('Та энэ хэрэглэгчийг устгахдаа итгэлтэй байна уу?')) return;
     try {
-      const res = await fetch(`http://localhost:5000/api/users/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
+      const res = await fetch(`https://diamond-api-w9bx.onrender.com/api/users/${id}`, { method: 'DELETE', headers: getAuthHeaders() });
       if (res.ok) setUsers(users.filter(user => user._id !== id));
     } catch (err) { alert('Сервертэй холбогдож чадсангүй'); }
   };

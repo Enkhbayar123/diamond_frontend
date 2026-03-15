@@ -19,7 +19,7 @@ const Dashboard = () => {
     setUserName(name);
 
     // Check if they have taken a test
-    fetch(`http://localhost:5000/api/test-results/${userId}`, {
+    fetch(`https://diamond-api-w9bx.onrender.com/api/test-results/${userId}`, {
       headers: { 'Authorization': `Bearer ${token}` }
     })
     .then(res => res.json())
