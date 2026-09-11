@@ -353,7 +353,7 @@ const SupervisorDashboard = () => {
                     </div>
                     <div className="text-center">
                       <div className="w-48 border-b border-gray-400 mb-2 h-8"></div>
-                      <p className="text-sm font-bold text-gray-600">Ажилтны гарын үсэг</p>
+                      <p className="text-sm font-bold text-gray-600">Сурагчийн гарын үсэг</p>
                     </div>
                   </div>
 
