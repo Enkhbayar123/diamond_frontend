@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { CheckCircle, ChevronRight, AlertCircle, ArrowLeft, Save, Clock } from 'lucide-react';
 import { TEST_DATA } from './data/testQuestions';
 
+const API_URL = 'https://diamond-api-w9bx.onrender.com'; // Switch to 'http://localhost:5000' when testing locally
+
 const SCORING = [
   { value: 0, label: '0 - Огт үгүй', color: 'bg-gray-100 text-gray-600 hover:bg-gray-200' },
   { value: 1, label: '1 - Заримдаа', color: 'bg-yellow-50 text-yellow-700 hover:bg-yellow-100 border-yellow-200' },
@@ -19,19 +21,48 @@ const TestPage = () => {
   const [currentSectionIndex, setCurrentSectionIndex] = useState(0);
   const [answers, setAnswers] = useState({}); 
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checkingAccess, setCheckingAccess] = useState(true);
   
   // Timer State: 25 minutes = 1500 seconds
   const [timeLeft, setTimeLeft] = useState(25 * 60);
 
-  // --- INITIALIZATION & TIMER ---
+  // --- CHECK AUTH & RETAKE PERMISSION ON MOUNT ---
   useEffect(() => {
-    if (!localStorage.getItem('token')) {
+    const token = localStorage.getItem('token');
+    const userId = localStorage.getItem('userId');
+
+    if (!token || !userId) {
       alert('Та эхлээд нэвтрэх шаардлагатай.');
       navigate('/login');
       return;
     }
 
-    // Timer Countdown Logic
+    const headers = { 'Authorization': `Bearer ${token}` };
+
+    Promise.all([
+      fetch(`${API_URL}/api/me`, { headers }).then(res => res.ok ? res.json() : null),
+      fetch(`${API_URL}/api/test-results/${userId}`, { headers }).then(res => res.ok ? res.json() : [])
+    ])
+      .then(([meData, resultsData]) => {
+        const hasTaken = Array.isArray(resultsData) && resultsData.length > 0;
+        const canRetake = meData && meData.canRetakeTest === true;
+
+        if (hasTaken && !canRetake) {
+          alert('Танд дахин тест өгөх эрх олгогдоогүй байна.');
+          navigate('/dashboard');
+          return;
+        }
+        setCheckingAccess(false);
+      })
+      .catch(() => {
+        setCheckingAccess(false);
+      });
+  }, [navigate]);
+
+  // --- TIMER ---
+  useEffect(() => {
+    if (checkingAccess) return;
+
     if (timeLeft <= 0) {
       handleTimeUp();
       return;
@@ -41,8 +72,8 @@ const TestPage = () => {
       setTimeLeft(prevTime => prevTime - 1);
     }, 1000);
 
-    return () => clearInterval(timerId); // Cleanup on unmount
-  }, [timeLeft, navigate]);
+    return () => clearInterval(timerId);
+  }, [timeLeft, checkingAccess]);
 
   const currentSectionKey = SECTIONS[currentSectionIndex];
   const currentData = TEST_DATA[currentSectionKey];
@@ -78,20 +109,18 @@ const TestPage = () => {
     SECTIONS.forEach(section => {
       const sectionAnswers = answers[section] || new Array(TEST_DATA[section].questions.length).fill(null);
       
-      // Calculate Total (Treat nulls as 0 if time ran out)
       const sectionTotal = sectionAnswers.reduce((a, b) => a + (b || 0), 0);
       const maxScore = sectionAnswers.length * 3;
       
       const percentage = Math.round((sectionTotal / maxScore) * 100);
       overall.push({ subject: section, A: percentage, fullMark: 100 });
 
-      // Calculate Breakdowns
       const categoryScores = [0, 0, 0, 0, 0];
       const categoryCounts = [0, 0, 0, 0, 0];
       
       sectionAnswers.forEach((score, index) => {
         const catIndex = index % 5;
-        categoryScores[catIndex] += (score || 0); // Treat null as 0
+        categoryScores[catIndex] += (score || 0);
         categoryCounts[catIndex] += 3; 
       });
 
@@ -116,34 +145,32 @@ const TestPage = () => {
   };
 
   // --- SAVE TO DATABASE ---
-  // TestPage.jsx доторх finishTest функц хэсэг:
+  const finishTest = async () => {
+    setIsSubmitting(true);
+    const results = calculateResults();
+    const userId = localStorage.getItem('userId');
+    const token = localStorage.getItem('token');
 
-const finishTest = async () => {
-  setIsSubmitting(true);
-  const results = calculateResults();
-  const userId = localStorage.getItem('userId');
-  const token = localStorage.getItem('token'); // ТООКЕН АВАХ
+    if (!userId || !token) {
+      alert('Хэрэглэгчийн мэдээлэл олдсонгүй. Дахин нэвтэрнэ үү.');
+      navigate('/login');
+      return;
+    }
 
-  if (!userId || !token) {
-    alert('Хэрэглэгчийн мэдээлэл олдсонгүй. Дахин нэвтэрнэ үү.');
-    navigate('/login');
-    return;
-  }
+    try {
+      const response = await fetch(`${API_URL}/api/test-results`, {
+        method: 'POST',
+        headers: { 
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          userId: userId,
+          overallData: results.overall,
+          detailsData: results.details
+        }),
+      });
 
-  try {
-    const response = await fetch('https://diamond-api-w9bx.onrender.com/api/test-results', {
-      method: 'POST',
-      headers: { 
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}` // <--- ЭНЭ МӨРИЙГ ЗААВАЛ НЭМНЭ!
-      },
-      body: JSON.stringify({
-        userId: userId,
-        overallData: results.overall,
-        detailsData: results.details
-      }),
-    });
-// ... цааш хэвийн үргэлжилнэ
       if (response.ok) {
         localStorage.setItem('testResults', JSON.stringify(results));
         navigate('/dashboard');
@@ -157,6 +184,14 @@ const finishTest = async () => {
       setIsSubmitting(false);
     }
   };
+
+  if (checkingAccess) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center text-gray-500 font-medium">
+        Эрх шалгаж байна...
+      </div>
+    );
+  }
 
   // --- PROGRESS & TIME FORMATTING ---
   const totalQuestions = SECTIONS.reduce((acc, key) => acc + TEST_DATA[key].questions.length, 0);

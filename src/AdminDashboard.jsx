@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { UserPlus, LogOut, Shield, MessageSquare, Trash2, Users, Building2 } from 'lucide-react';
+import { UserPlus, LogOut, Shield, MessageSquare, Trash2, Users, Building2, RotateCcw } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
 const AdminDashboard = () => {
@@ -121,6 +121,25 @@ const AdminDashboard = () => {
         setCreateMessage('Алдаа: ' + (data.message || data.error));
       }
     } catch (error) { setCreateMessage('Серверийн алдаа гарлаа.'); }
+  };
+
+  const handleToggleRetake = async (userId, currentStatus) => {
+    const newStatus = !currentStatus;
+    try {
+      const res = await fetch(`https://diamond-api-w9bx.onrender.com/api/users/${userId}/retake-permission`, {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ canRetakeTest: newStatus })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        setUsers(prev => prev.map(u => u._id === userId ? { ...u, canRetakeTest: newStatus } : u));
+      } else {
+        alert(data.message || 'Эрх өөрчлөхөд алдаа гарлаа');
+      }
+    } catch (err) {
+      alert('Сервертэй холбогдож чадсангүй');
+    }
   };
 
   const handleDeleteUser = async (id) => {
@@ -269,12 +288,13 @@ const AdminDashboard = () => {
                     <th className="p-4">Компани</th>
                     <th className="p-4">Албан тушаал</th>
                     <th className="p-4">Удирдагч</th>
+                    <th className="p-4 text-center">Тестийн эрх</th>
                     <th className="p-4 text-center">Үйлдэл</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {users.length === 0 ? (
-                    <tr><td colSpan="6" className="p-4 text-center text-gray-400">Хэрэглэгч олдсонгүй</td></tr>
+                    <tr><td colSpan="7" className="p-4 text-center text-gray-400">Хэрэглэгч олдсонгүй</td></tr>
                   ) : users.map((user) => (
                     <tr key={user._id} className="hover:bg-gray-50 transition">
                       <td className="p-4 font-bold text-gray-900">
@@ -288,6 +308,23 @@ const AdminDashboard = () => {
                         {user.position || '-'} <br/><span className="text-xs text-gray-400">{user.affiliation}</span>
                       </td>
                       <td className="p-4 text-gray-500 italic">{user.supervisorId ? user.supervisorId.name : '-'}</td>
+                      <td className="p-4 text-center">
+                        {user.role === 'student' ? (
+                          <button
+                            onClick={() => handleToggleRetake(user._id, user.canRetakeTest)}
+                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                              user.canRetakeTest
+                                ? 'bg-green-100 text-green-700 hover:bg-green-200'
+                                : 'bg-amber-100 text-amber-700 hover:bg-amber-200'
+                            }`}
+                          >
+                            <RotateCcw size={13} />
+                            {user.canRetakeTest ? 'Нээлттэй (Хаах)' : 'Дахин өгөх эрх олгох'}
+                          </button>
+                        ) : (
+                          <span className="text-gray-300">-</span>
+                        )}
+                      </td>
                       <td className="p-4 text-center">
                         <button onClick={() => handleDeleteUser(user._id)} className="text-red-400 hover:text-red-600 hover:bg-red-50 p-2 rounded-full transition"><Trash2 size={18} /></button>
                       </td>
